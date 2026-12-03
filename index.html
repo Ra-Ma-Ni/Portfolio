@@ -1,0 +1,894 @@
+<!doctype html><html><head><link rel="icon" type="image/png" href="https://cdn-icons-png.flaticon.com/512/456/456212.png" /><link rel="apple-touch-icon" href="https://cdn-icons-png.flaticon.com/512/456/456212.png" /><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Nitheesh MR Portfolio</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+/* Layout: split screen. Left = Three.js canvas of 0s and 1s that acts out the hovered section.
+   Right = content panel. Single black look, grey/white digits, mint used only for the live dot. */
+:root{
+  --bg:#000;
+  --ink:#ececee;
+  --dim:#8e8e96;
+  --faint:#3b3b42;
+  --line:#1b1b1f;
+  --card:#0a0a0c;
+  --live:#64ffda;
+  --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --sans:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --display:"Space Grotesk","Inter",system-ui,sans-serif;
+  color-scheme:dark;
+}
+html,body{height:100%;margin:0;background:var(--bg)}
+body{color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.6;overflow:hidden;-webkit-font-smoothing:antialiased}
+*{box-sizing:border-box}
+button{font:inherit;color:inherit}
+:focus-visible{outline:1px solid #fff;outline-offset:3px}
+
+.app{display:grid;grid-template-columns:1fr 1fr;height:100%}
+
+/* ---------- stage (left) ---------- */
+.stage{position:relative;overflow:hidden;background:#000;border-right:1px solid var(--line);min-width:0}
+#gl{position:absolute;inset:0}
+#gl canvas{display:block;width:100%;height:100%}
+.cap{position:absolute;top:18px;left:max(18px,env(safe-area-inset-left,0px));right:18px;display:flex;justify-content:space-between;gap:12px;font:500 11px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--dim);pointer-events:none;text-shadow:0 0 6px #000,0 0 12px #000}
+.cap b{color:var(--ink);font-weight:500}
+.cap .dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--live);margin-right:8px;box-shadow:0 0 8px var(--live);vertical-align:1px}
+.cap .hintr{text-align:right}
+
+.nav{position:absolute;left:0;right:0;bottom:62px;padding:34px max(18px,env(safe-area-inset-left,0px)) 12px;display:flex;flex-wrap:wrap;gap:6px 6px;background:linear-gradient(to top,rgba(0,0,0,.94) 40%,rgba(0,0,0,0))}
+.nav button{appearance:none;background:rgba(0,0,0,.55);border:1px solid var(--faint);color:var(--dim);padding:7px 12px;border-radius:3px;font:500 12px/1 var(--mono);letter-spacing:.04em;cursor:pointer;transition:color .2s,border-color .2s,background .2s}
+.nav button:hover,.nav button.on{color:#fff;border-color:#bdbdc4;background:rgba(255,255,255,.08)}
+.nav button.pin::after{content:" \25CF";font-size:8px;vertical-align:2px;color:var(--live)}
+
+.contact{position:absolute;left:0;right:0;bottom:0;height:62px;padding:0 max(18px,env(safe-area-inset-left,0px));padding-bottom:env(safe-area-inset-bottom,0px);display:flex;align-items:center;gap:6px;background:#000;border-top:1px solid var(--line)}
+.contact a{display:flex;align-items:center;gap:0;color:var(--dim);text-decoration:none;font:500 12px/1 var(--mono);padding:9px 10px;border-radius:3px;transition:background .3s,color .3s}
+.contact a svg{width:17px;height:17px;flex:none;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.contact a span{max-width:0;opacity:0;overflow:hidden;white-space:nowrap;transition:max-width .4s ease,opacity .3s,margin .3s}
+.contact a:hover,.contact a:focus-visible{color:#fff;background:rgba(255,255,255,.07)}
+.contact a:hover span,.contact a:focus-visible span{max-width:240px;opacity:1;margin-left:9px}
+
+/* ---------- panel (right) ---------- */
+.panel{position:relative;overflow-y:auto;overflow-x:hidden;min-width:0;scrollbar-width:thin;scrollbar-color:#2a2a30 transparent}
+.panel-in{min-height:100%;padding:56px max(48px,env(safe-area-inset-right,0px)) 72px 48px;max-width:760px;margin:0 auto;animation:rise .55s cubic-bezier(.2,.7,.2,1) both}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.crumb{font:500 11px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--dim);margin:0 0 22px}
+h2{font:600 30px/1.15 var(--display);letter-spacing:-.01em;margin:0 0 8px;text-wrap:balance}
+.lead{color:var(--dim);margin:0 0 30px;max-width:56ch}
+h3{font:600 12px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--dim);margin:0 0 14px}
+
+.home{display:flex;flex-direction:column;justify-content:center;min-height:calc(100vh - 128px)}
+.home h1{font:700 clamp(44px,6.2vw,84px)/.98 var(--display);letter-spacing:-.03em;margin:0 0 18px}
+.typed{font:400 clamp(16px,1.7vw,22px)/1.4 var(--mono);color:#c9c9cf;margin:0 0 36px;min-height:1.4em}
+.caret{display:inline-block;width:.55em;height:1.05em;background:#fff;vertical-align:-.15em;margin-left:3px;animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.hint{font:400 12px/1.7 var(--mono);color:var(--dim);border-left:1px solid var(--faint);padding-left:14px;margin:0;max-width:44ch}
+
+.facts{display:grid;gap:10px;margin:0 0 26px;padding:0;list-style:none}
+.facts li{display:flex;gap:16px;border-bottom:1px solid var(--line);padding-bottom:10px}
+.facts li span:first-child{width:110px;flex:none;font:500 11px/1.9 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
+.box{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:20px 22px;color:#cfcfd5}
+.box strong{color:#fff;font-weight:600}
+#fontswap{color:#fff;transition:font-family .2s}
+
+.job{padding:0 0 28px 22px;margin:0 0 6px;border-left:1px solid var(--faint);position:relative}
+.job::before{content:"";position:absolute;left:-4px;top:7px;width:7px;height:7px;background:#000;border:1px solid #bbb;border-radius:50%}
+.job h4{margin:0;font:600 17px/1.4 var(--display)}
+.job .when{font:500 11px/1.6 var(--mono);letter-spacing:.06em;color:var(--dim);text-transform:uppercase;margin:2px 0 12px}
+.job .role{font:600 12px/1.4 var(--mono);color:#d7d7dc;margin:16px 0 8px}
+.job ul{margin:0;padding-left:18px;color:#b5b5bd}
+.job li{margin:0 0 6px;padding-left:2px}
+.job li::marker{color:var(--faint)}
+
+.group{margin:0 0 24px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1px solid var(--faint);border-radius:999px;padding:6px 13px;font:500 12px/1.2 var(--mono);color:#d2d2d8;transition:background .2s,border-color .2s,transform .2s}
+.chip:hover{background:rgba(255,255,255,.09);border-color:#c9c9d0;transform:translateY(-2px)}
+
+.tl{display:grid;gap:12px}
+.entry{display:grid;grid-template-columns:70px 1fr;gap:18px;padding:18px 20px;background:var(--card);border:1px solid var(--line);border-radius:6px}
+.entry .yr{font:600 20px/1 var(--mono);color:#fff;padding-top:3px}
+.entry h4{margin:0 0 2px;font:600 16px/1.4 var(--display)}
+.entry p{margin:0 0 10px;color:var(--dim);font-size:13px}
+.tag{display:inline-block;border:1px solid var(--faint);border-radius:999px;padding:3px 10px;font:500 11px/1.4 var(--mono);color:#d0d0d6}
+
+.certs{display:grid;gap:12px}
+.cert{display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding:18px 20px;border:1px solid var(--line);border-radius:6px;background:linear-gradient(120deg,#0d0d10,#050506);transition:border-color .25s,transform .25s}
+.cert:hover{border-color:#b9b9c0;transform:translateX(5px)}
+.cert h4{margin:0 0 3px;font:600 16px/1.35 var(--display)}
+.cert p{margin:0;color:var(--dim);font-size:13px}
+.cert .score{font:600 20px/1 var(--mono);color:#fff;white-space:nowrap}
+
+.deck{position:relative;height:336px;max-width:580px;margin:6px 0 0}
+.dcard{position:absolute;left:0;right:0;top:0;height:120px;padding:16px 22px;border-radius:12px;border:1px solid rgba(255,255,255,.14);background:linear-gradient(145deg,rgba(0,0,0,.9),rgba(var(--glow),.34));box-shadow:0 8px 25px rgba(var(--glow),.28);cursor:pointer;transform:translateY(var(--y,0)) rotate(var(--rot));transition:transform .45s cubic-bezier(.2,.8,.2,1),box-shadow .3s}
+.dcard h4{margin:0 70px 3px 0;font:600 16px/1.35 var(--display)}
+.dcard p{margin:0;color:#dcdce2;font-size:13px}
+.dcard .score{position:absolute;right:20px;top:16px;font:700 18px/1 var(--mono)}
+.dcard.pop{transform:translateY(calc(var(--y,0px) - 12px)) rotate(0deg) scale(1.03);box-shadow:0 10px 36px rgba(var(--glow),.55)}
+.nextbtn{margin-top:22px;padding:11px 28px;background:#fff;color:#000;border:0;border-radius:6px;font:600 13px var(--mono);letter-spacing:.06em;text-transform:uppercase;cursor:pointer;transition:background .2s}
+.nextbtn:hover{background:#cfcfd5}
+.tip{position:fixed;left:0;top:0;z-index:100;pointer-events:none;padding:6px 10px;border:1px solid #bdbdc4;border-radius:4px;background:rgba(0,0,0,.88);color:#fff;font:500 11px/1 var(--mono);letter-spacing:.06em;white-space:nowrap;opacity:0;transition:opacity .15s}
+.tip.on{opacity:1}
+.gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:6px}
+.tile{position:relative;aspect-ratio:4/3;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:#08080a}
+.tile img{width:100%;height:100%;object-fit:cover;display:block;filter:grayscale(1) contrast(1.05);transition:filter .4s,transform .4s}
+.tile:hover img{filter:none;transform:scale(1.04)}
+.tile.missing{border-style:dashed;border-color:var(--faint)}
+.tile.missing img{display:none}
+.tile.missing::after{content:attr(data-name);position:absolute;inset:0;display:grid;place-items:center;font:500 11px var(--mono);color:var(--dim)}
+.note{font:400 12px/1.7 var(--mono);color:var(--dim);margin:16px 0 0}
+
+.clock{display:grid;gap:12px}
+.card{border:1px solid var(--line);border-radius:6px;background:var(--card);padding:18px 22px}
+.big{font:600 clamp(34px,5vw,54px)/1 var(--mono);letter-spacing:-.02em;text-align:center;font-variant-numeric:tabular-nums}
+.sub{text-align:center;color:var(--dim);font:500 12px var(--mono);margin-top:8px;letter-spacing:.06em;text-transform:uppercase}
+table.cal{width:100%;border-collapse:collapse;text-align:center;font:500 12px var(--mono);font-variant-numeric:tabular-nums}
+table.cal th{color:var(--dim);font-weight:500;padding:5px 0}
+table.cal td{padding:7px 0;color:#cfcfd5;border-radius:4px}
+table.cal td.today{background:#fff;color:#000;font-weight:700}
+.wx{display:grid;gap:8px;font:500 13px var(--mono)}
+.wx div{display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:8px}
+.wx div:last-child{border:0;padding:0}
+.wx span{color:var(--dim)}
+
+
+.hero{position:absolute;left:0;right:0;top:clamp(52px,8vh,96px);text-align:center;padding:0 16px;pointer-events:none;opacity:0;transition:opacity .6s}
+.hero.on{opacity:1}
+.hero h1{font:700 clamp(40px,7vw,104px)/1 var(--display);letter-spacing:-.03em;margin:0 0 12px;text-shadow:0 0 30px #000,0 0 60px #000}
+.hero .typed{margin:0 0 10px;min-height:1.4em;text-shadow:0 0 14px #000,0 0 28px #000}
+.hero .hint{border:0;padding:0;margin:0 auto;max-width:none;text-shadow:0 0 10px #000,0 0 20px #000}
+.face{position:absolute;left:0;top:0;border-radius:50%;object-fit:cover;opacity:0;transition:opacity .55s ease;pointer-events:none;-webkit-mask-image:radial-gradient(circle,#000 52%,transparent 71%);mask-image:radial-gradient(circle,#000 52%,transparent 71%);will-change:transform}
+.face.on{opacity:1}
+@media (min-width:821px){
+  .app.full{grid-template-columns:1fr}
+  .app.full .panel{display:none}
+  .app.full .stage{border-right:0}
+  .app.full .nav,.app.full .contact{justify-content:center}
+}
+
+/* ---------- small screens: stack, canvas on top ---------- */
+@media (max-width:820px){
+  html,body{height:auto}
+  body{overflow:auto}
+  .app{display:block;height:auto}
+  .stage{height:min(66svh,540px);border-right:0;border-bottom:1px solid var(--line)}
+  .nav{position:sticky;top:env(safe-area-inset-top,0px);bottom:auto;left:auto;right:auto;z-index:30;flex-wrap:nowrap;overflow-x:auto;gap:6px;padding:10px max(16px,env(safe-area-inset-left,0px));background:#000;border-bottom:1px solid var(--line);scrollbar-width:none}
+  .nav::-webkit-scrollbar{display:none}
+  .nav button{flex:none;background:#000}
+  body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:#000;z-index:40}
+  .panel{overflow:visible}
+  .panel-in{padding:36px max(16px,env(safe-area-inset-left,0px)) 56px;min-height:0}
+  .home{min-height:0;padding:20px 0}
+  .contact a span{max-width:none;opacity:1;margin-left:7px;font-size:0}
+  .cap .hintr{display:none}
+  .entry{grid-template-columns:1fr;gap:6px}
+  .facts li{flex-direction:column;gap:2px}
+}
+@media (prefers-reduced-motion:reduce){.panel-in{animation:none}.caret{animation:none}}
+</style>
+
+<div class="app" id="app">
+  <section class="stage" id="stage" aria-label="Interactive binary scene">
+    <div id="gl" aria-hidden="true"></div>
+    <img class="face" id="faceImg" src="me.png" alt="" aria-hidden="true">
+    <div class="hero" id="hero"><h1>Nitheesh MR</h1><p class="typed"><span id="typed"></span><i class="caret"></i></p><p class="hint">Hover the page or click label below to explore.</p></div>
+    <div class="cap">
+      <div><span class="dot"></span><span id="capText">scene / <b>home</b></span></div>
+      <div class="hintr" id="capHint">hover to preview &middot; click to pin</div>
+    </div>
+    <nav class="nav" id="nav" aria-label="Sections"></nav>
+    <div class="contact">
+      <a href="tel:9976546479" aria-label="Phone"><svg viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg><span>9976 5464 79</span></a>
+      <a href="mailto:mrnithiesh2000@gmail.com" aria-label="Email"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg><span>mrnithiesh2000@gmail.com</span></a>
+      <a href="https://linkedin.com/in/nitheesh-m-r-48b63b20a" target="_blank" rel="noopener" aria-label="LinkedIn"><svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3A4 4 0 0 0 11 18.700l1-1"/></svg><span>LinkedIn</span></a>
+      <a href="https://www.google.com/maps/search/Coimbatore,+Tamil+Nadu,+India" target="_blank" rel="noopener" aria-label="Location"><svg viewBox="0 0 24 24"><path d="M12 21s7-6.2 7-11a7 7 0 0 0-14 0c0 4.800 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg><span>Coimbatore</span></a>
+    </div>
+  </section>
+  <main class="panel" id="panel"><div class="panel-in" id="panelIn"></div></main>
+</div>
+<div class="tip" id="tip">Click to know more</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(() => {
+'use strict';
+const $ = s => document.querySelector(s);
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* =====================================================================
+   1.  SCENES  — drawn in a 120 x 80 logical space onto a tiny offscreen
+       canvas (one pixel per character cell). Brightness decides how
+       bright each 0 or 1 glows.
+   ===================================================================== */
+const SW = 120, SH = 80;
+const VIS = { x0: 0, x1: SW, y0: 0, y1: SH };
+let LW = 1;
+const G = g => { const v = Math.max(0, Math.min(255, Math.round(Math.pow(Math.max(0, g), .72) * 255))); return `rgb(${v},${v},${v})`; };
+function ln(c, x1, y1, x2, y2, w = 2.6, g = 1) { c.strokeStyle = G(g); c.lineWidth = w * 1.3 * LW; c.lineCap = 'round'; c.lineJoin = 'round'; c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke(); }
+function poly(c, pts, g = 1, fill = true, w = 1.6) { c.beginPath(); pts.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.closePath(); if (fill) { c.fillStyle = G(g); c.fill(); } else { c.strokeStyle = G(g); c.lineWidth = w * LW; c.lineJoin = 'round'; c.stroke(); } }
+function rect(c, x, y, w, h, g = 1, fill = true, lw = 1.6) { poly(c, [[x, y], [x + w, y], [x + w, y + h], [x, y + h]], g, fill, lw); }
+function circ(c, x, y, r, g = 1, fill = true, lw = 1.6) { c.beginPath(); c.arc(x, y, r, 0, 6.2832); if (fill) { c.fillStyle = G(g); c.fill(); } else { c.strokeStyle = G(g); c.lineWidth = lw * LW; c.stroke(); } }
+// two-segment limb; angles measured from straight down, positive = toward +x
+function limb(c, x, y, a1, l1, a2, l2, w = 2.6, g = 1) { const x1 = x + Math.sin(a1) * l1, y1 = y + Math.cos(a1) * l1, x2 = x1 + Math.sin(a2) * l2, y2 = y1 + Math.cos(a2) * l2; ln(c, x, y, x1, y1, w, g); ln(c, x1, y1, x2, y2, w, g); return [x2, y2]; }
+// two-bone IK: arm from shoulder to a hand target, elbow dropping downward
+function arm(c, sx, sy, hx, hy, l = 9, w = 2.4, g = 1) {
+  let dx = hx - sx, dy = hy - sy, d = Math.hypot(dx, dy); const mx = Math.min(d, l * 2 - .01);
+  const a = Math.atan2(dy, dx), k = Math.acos(Math.max(-1, Math.min(1, mx / (2 * l))));
+  const ang = a + k; const ex = sx + Math.cos(ang) * l, ey = sy + Math.sin(ang) * l;
+  const tx = sx + Math.cos(a) * mx, ty = sy + Math.sin(a) * mx;
+  ln(c, sx, sy, ex, ey, w, g); ln(c, ex, ey, tx, ty, w, g);
+}
+function sparkle(c, x, y, s, g = 1) { ln(c, x - s, y, x + s, y, 1.2, g); ln(c, x, y - s, x, y + s, 1.2, g); }
+
+function walker(c, x, hy, ph, g = 1) {
+  hy -= Math.abs(Math.sin(ph)) * 1.2;
+  for (const k of [1, 0]) { const p = ph + k * Math.PI, a = .7 * Math.sin(p), bend = .9 * Math.max(0, Math.cos(p)); limb(c, x, hy, a, 9, a - bend, 9, 2.8, k ? .5 : g); }
+  ln(c, x, hy, x + 2, hy - 14, 3.2, g);
+  circ(c, x + 3, hy - 20, 4.6, g);
+  for (const k of [1, 0]) { const p = ph + k * Math.PI, a = -.6 * Math.sin(p); limb(c, x + 2, hy - 13, a, 7, a + .5 + .3 * Math.max(0, -Math.sin(p)), 7, 2.4, k ? .5 : g); }
+}
+function ground(c, g = .3) { ln(c, 0, 67.5, SW, 67.5, 1.2, g); }
+
+function windowFrame(c, x, y, w, h, g) {
+  rect(c, x, y, w, h, .1);
+  rect(c, x, y, w, h, g, false, 1.8);
+  ln(c, x + w / 2, y, x + w / 2, y + h, 1.2, g * .7);
+  ln(c, x, y + h * .45, x + w, y + h * .45, 1.2, g * .7);
+  ln(c, x - 2, y + h + 1.5, x + w + 2, y + h + 1.5, 1.8, g * .8);
+}
+
+function sitter(c, x, hand, hand2) {
+  // chair (dim)
+  ln(c, x - 6, 53, x - 6, 36, 1.8, .45); ln(c, x - 6, 53.5, x + 8, 53.5, 2, .45); ln(c, x + 1, 54, x + 1, 64, 1.6, .4); ln(c, x - 7, 66, x + 9, 66, 1.8, .4);
+  // legs, torso, head
+  ln(c, x, 50, x + 12, 51, 2.8); ln(c, x + 12, 51, x + 13, 66, 2.8); ln(c, x + 13, 66, x + 17, 66, 2.6);
+  ln(c, x, 50, x + 3, 36, 3.2); circ(c, x + 5, 30, 4.6);
+  arm(c, x + 3, 37, hand[0], hand[1], 9, 2.4, 1);
+  if (hand2) arm(c, x + 3, 37, hand2[0], hand2[1], 9, 2.4, .5);
+}
+
+
+function tree(c, x, base, h, pine, t, g) {
+  const k = hash2(x, 3), sw = Math.sin(t * 1.1 + x * .37) * (1.4 + k * 1.2), tx = x + sw, ty = base - h;
+  c.beginPath(); c.moveTo(x, base); c.quadraticCurveTo(x + sw * .2, base - h * .55, tx, ty); c.strokeStyle = G(Math.min(1, g * 1.6)); c.lineWidth = 2 * LW; c.lineCap = 'round'; c.stroke();
+  if (pine) {
+    for (let i = 0; i < 4; i++) { const yy = base - h * (.32 + i * .2), w = h * .3 * (1 - i * .18), s2 = sw * (.5 + i * .25) + Math.sin(t * 2.2 + i + x) * .6; poly(c, [[x + s2, yy - h * .24], [x + s2 - w, yy + 2], [x + s2 + w, yy + 2]], g); }
+  } else {
+    const s = h * .3, cy = ty + s * .2;
+    for (let i = 0; i < 6; i++) { const a = i * 1.05 + k * 6; circ(c, tx + Math.cos(a) * s * .8 + Math.sin(t * 1.9 + i + x) * .9, cy + Math.sin(a) * s * .55, s * .55, g); }
+    for (let i = 0; i < 12; i++) { const a = i * .53 + k, r = s * (.4 + .6 * hash2(i, x)); circ(c, tx + Math.cos(a) * r + Math.sin(t * 3.4 + i * 1.3 + x) * 1.1, cy + Math.sin(a) * r * .7 + Math.cos(t * 2.8 + i) * .8, .9, Math.min(1, g * 2.8)); }
+  }
+}
+
+function hDesign(c, t) {
+  ground(c);
+  ln(c, 71, 49, 71, 67, 2, .3); ln(c, 108, 49, 108, 67, 2, .3); rect(c, 68, 47, 44, 2.4, .7);
+  rect(c, 80, 16, 30, 24, 1, false, 2); rect(c, 81, 17, 28, 22, .12); ln(c, 95, 40, 95, 46, 2, .7); ln(c, 89, 46, 101, 46, 2, .7);
+  const P = [[84, 34], [90, 18], [100, 38], [106, 22]], u = (t % 5) / 5;
+  const bz = s => { const m = 1 - s; return [m * m * m * P[0][0] + 3 * m * m * s * P[1][0] + 3 * m * s * s * P[2][0] + s * s * s * P[3][0], m * m * m * P[0][1] + 3 * m * m * s * P[1][1] + 3 * m * s * s * P[2][1] + s * s * s * P[3][1]]; };
+  ln(c, P[0][0], P[0][1], P[1][0], P[1][1], 1, .3); ln(c, P[3][0], P[3][1], P[2][0], P[2][1], 1, .3);
+  circ(c, P[1][0], P[1][1], 1.5, .5); circ(c, P[2][0], P[2][1], 1.5, .5);
+  c.beginPath(); for (let s = 0; s <= u + .001; s += .02) { const p = bz(s); s ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]); } c.strokeStyle = G(1); c.lineWidth = 1.8 * LW; c.lineCap = 'round'; c.stroke();
+  rect(c, P[0][0] - 1.5, P[0][1] - 1.5, 3, 3, 1); const hd = bz(Math.min(u, 1)); rect(c, hd[0] - 1.5, hd[1] - 1.5, 3, 3, 1);
+  rect(c, 78, 44.5, 5, 2.5, .8);
+  sitter(c, 60, [79, 43.5]);
+  const r = t * .8; c.save(); c.translate(16, 22); c.rotate(r); rect(c, -5, -5, 10, 10, .7, false, 1.6); c.restore();
+  circ(c, 34, 14 + Math.sin(t * 1.5) * 2, 5, .7, false, 1.6);
+  c.save(); c.translate(48, 24); c.rotate(-r); poly(c, [[0, -6], [6, 5], [-6, 5]], .7, false, 1.6); c.restore();
+}
+
+function stander(c, x, face, s) {
+  ln(c, x, 48, x - 3, 66, 2.8, .6); ln(c, x, 48, x + 3, 66, 2.8);
+  ln(c, x, 48, x, 34, 3.2); circ(c, x, 28, 4.6);
+  limb(c, x, 35, -face * .3, 7, -face * .2, 7, 2.4, .5);
+  const hx = x + face * (6 + 7 * s), hy = 24 - 5 * s;
+  arm(c, x, 35, hx, hy, 9, 2.4, 1);
+  const ex = hx + face * (4 - 6 * s), ey = hy - 7 + 5 * s;
+  ln(c, hx, hy, ex, ey, 1.6, .9); circ(c, ex + face * 1.5, ey - 3, 3.4, .9, false, 1.4);
+}
+function hBadminton(c, t) {
+  ground(c);
+  rect(c, 59, 47, 2, 20, .6, false, 1.2); ln(c, 58, 47, 62, 47, 1.6, .95);
+  const T = 2.6, u = (t % T) / T, leg = u < .5 ? 0 : 1, v = (u % .5) / .5;
+  const ax = 22, bx = 98, from = leg ? bx - 9 : ax + 9, to = leg ? ax + 9 : bx - 9, dir = leg ? -1 : 1;
+  const sx = from + (to - from) * v, sy = 28 - 20 * Math.sin(Math.PI * v);
+  const swA = leg === 0 ? Math.max(0, 1 - v / .2) : Math.max(0, (v - .8) / .2);
+  const swB = leg === 1 ? Math.max(0, 1 - v / .2) : Math.max(0, (v - .8) / .2);
+  stander(c, ax, 1, swA); stander(c, bx, -1, swB);
+  poly(c, [[sx, sy], [sx - dir * 6, sy - 3], [sx - dir * 6, sy + 3]], .75); circ(c, sx, sy, 2, 1);
+}
+
+function hCar(c, t) {
+  ground(c);
+  for (let i = -1; i < 4; i++) { const x = i * 40 - (t * 30) % 40 + 10; ln(c, x, 30, x, 67, 1.6, .35); ln(c, x, 30, x + 7, 30, 1.6, .35); circ(c, x + 7, 32, 1.6, .5); }
+  for (let i = 0; i < 10; i++) { const x = ((i * 16 - t * 44) % 160 + 160) % 160 - 20; ln(c, x, 72, x + 8, 72, 1.6, .5); }
+  for (let i = 0; i < 3; i++) { const x = ((i * 17 - t * 80) % 40 + 40) % 40 - 14; ln(c, x, 50 + i * 5, x + 9, 50 + i * 5, 1.4, .5); }
+  c.save(); c.translate(0, Math.sin(t * 13) * .45);
+  const body = [[28, 60], [30, 52], [46, 49], [56, 39], [82, 39], [92, 49], [100, 51], [102, 60]];
+  poly(c, body, .28); poly(c, body, 1, false, 2);
+  poly(c, [[58, 42], [80, 42], [87, 49], [54, 49]], .08);
+  circ(c, 68, 45.5, 3.4, .95); ln(c, 70, 48, 77, 48, 2, .8); ln(c, 78, 45, 80, 49, 1.8, .9);
+  for (const cx of [44, 88]) { circ(c, cx, 61, 6.5, .12); circ(c, cx, 61, 6.5, 1, false, 2); for (let k = 0; k < 3; k++) { const a = t * 12 + k * 2.094; ln(c, cx, 61, cx + Math.cos(a) * 5, 61 + Math.sin(a) * 5, 1.4, .8); } }
+  c.restore();
+}
+
+function hPaint(c, t) {
+  ground(c);
+  ln(c, 72, 46, 66, 67, 1.6, .5); ln(c, 98, 46, 104, 67, 1.6, .5); ln(c, 85, 46, 85, 67, 1.6, .4); ln(c, 64, 47, 106, 47, 2, .6);
+  rect(c, 66, 14, 38, 30, .1); rect(c, 66, 14, 38, 30, .9, false, 1.8);
+  const p = (t % 9) / 9, cl = (a, b, x) => Math.max(0, Math.min(1, (x - a) / (b - a)));
+  const pu = cl(0, .25, p), pm = cl(.25, .7, p), pw = cl(.7, .95, p);
+  let tip = [76, 24];
+  if (pu > 0) { const an = -1.57 + 6.2832 * pu; c.beginPath(); c.arc(94, 24, 5.5, -1.57, an); c.strokeStyle = G(1); c.lineWidth = 2 * LW; c.stroke(); tip = [94 + Math.cos(an) * 5.5, 24 + Math.sin(an) * 5.5]; }
+  const M = [[68, 42], [78, 28], [86, 36], [94, 30], [102, 42]];
+  if (pm > 0) { const segs = M.length - 1, f = pm * segs; c.beginPath(); c.moveTo(M[0][0], M[0][1]); let last = M[0]; for (let i = 0; i < segs; i++) { const a = M[i], b = M[i + 1], k = Math.min(1, Math.max(0, f - i)); if (k <= 0) break; last = [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k]; c.lineTo(last[0], last[1]); } c.strokeStyle = G(.75); c.lineWidth = 2 * LW; c.lineJoin = 'round'; c.stroke(); tip = last; }
+  if (pw > 0) { ln(c, 68, 41, 68 + 34 * pw, 41, 1.4, .5); tip = [68 + 34 * pw, 41]; }
+  // painter
+  ln(c, 48, 48, 45, 66, 2.8, .6); ln(c, 48, 48, 51, 66, 2.8); ln(c, 48, 48, 49, 34, 3.2); circ(c, 50, 28, 4.6);
+  const dx = tip[0] - 49, dy = tip[1] - 35, d = Math.hypot(dx, dy), m = Math.min(d, 17), hx = 49 + dx / d * m, hy = 35 + dy / d * m;
+  arm(c, 49, 35, hx, hy, 9.2, 2.4, 1); if (d > 17) ln(c, hx, hy, tip[0], tip[1], 1.3, .95);
+  arm(c, 49, 35, 40, 45, 9, 2.4, .55);
+  c.beginPath(); c.ellipse(36, 45, 6, 3.5, -.3, 0, 6.2832); c.strokeStyle = G(.8); c.lineWidth = 1.4 * LW; c.stroke();
+  circ(c, 33, 44, 1, 1); circ(c, 37, 43, 1, .7); circ(c, 38, 46, 1, .9);
+  // idea bulb + sparks
+  circ(c, 26, 12, 4, .9, false, 1.5); rect(c, 24, 16, 4, 3, .8);
+  for (let k = 0; k < 5; k++) { const a = -2.6 + k * .65, l = 3 + 2 * Math.max(0, Math.sin(t * 4 + k)); ln(c, 26 + Math.cos(a) * 6.5, 12 + Math.sin(a) * 6.5, 26 + Math.cos(a) * (6.5 + l), 12 + Math.sin(a) * (6.5 + l), 1.2, .7); }
+  sparkle(c, 112, 12, 1 + 2 * Math.max(0, Math.sin(t * 3)), .9); sparkle(c, 58, 8, 1 + 2 * Math.max(0, Math.sin(t * 3 + 2)), .9);
+}
+
+const SCENES = {
+  home: {
+    label: 'home', caption: 'Peace Peace Peace... 😌',
+    fy(t) { return -6 + Math.sin(t * 1.3) * 1.8; },
+    face(t) { return { x: 60, y: 33 + SCENES.home.fy(t), r: 5.6 }; },
+    draw(c, t) {
+      const x0 = VIS.x0 - 6, x1 = VIS.x1 + 6, y0 = VIS.y0 - 4, y1 = VIS.y1 + 4;
+      circ(c, 98, 16, 7, .35, false, 1.4);
+      c.beginPath(); c.moveTo(x0, 70); for (let x = x0; x <= x1; x += 6) c.lineTo(x, 50 + Math.sin(x * .07) * 6 + Math.sin(x * .19) * 3); c.lineTo(x1, 70); c.closePath(); c.fillStyle = G(.06); c.fill();
+      const layer = (step, base, hMin, hVar, g, seed) => { for (let x = x0 - 10 + seed * 7; x < x1 + 10; x += step) { const h1 = hash2(x, seed), h2 = hash2(seed, x); if (seed === 2 && Math.abs(x - 60) < 12) continue; tree(c, x + h1 * 6, base, hMin + h2 * hVar, h1 > .45, t, g); } };
+      layer(17, 62, 22, 14, .1, 1);
+      layer(23, 67, 30, 18, .16, 2);
+      rect(c, x0, 67.5, x1 - x0, y1 - 67.5, .05); ln(c, x0, 67.5, x1, 67.5, 1.2, .35);
+      for (let x = x0; x < x1; x += 3.5) { const hh = 2 + hash2(x, 9) * 2.5; ln(c, x, 67.5, x + Math.sin(t * 2 + x * .5) * 1.3, 67.5 - hh, 1, .3); }
+      for (let i = 0; i < 18; i++) { const sp = 5 + hash2(i, 1) * 5, yy = (t * sp + hash2(i, 2) * 90) % 75 - 4, xx = x0 + hash2(i, 3) * (x1 - x0) + Math.sin(t * 1.3 + i) * 5; c.save(); c.translate(xx, yy); c.rotate(t * 2 + i); rect(c, -1.4, -.7, 2.8, 1.4, .6); c.restore(); }
+      // the meditator
+      const fy = SCENES.home.fy(t), hip = 55 + fy;
+      c.beginPath(); c.ellipse(60, 68.5, 15 + fy * .6, 2.4, 0, 0, 6.2832); c.fillStyle = G(.3); c.fill();
+      for (let i = 0; i < 3; i++) { const ph = (t * .35 + i / 3) % 1; circ(c, 60, hip - 10, 16 + ph * 22, .35 * (1 - ph), false, 1.2); }
+      circ(c, 60, hip - 22, 10.5, .45 + .15 * Math.sin(t * 2), false, 1.4);
+      ln(c, 60, hip, 46, hip + 4, 3.2); ln(c, 46, hip + 4, 64, hip + 5, 3.2);
+      ln(c, 60, hip, 74, hip + 4, 3.2, .7); ln(c, 74, hip + 4, 56, hip + 5.5, 3.2, .7);
+      ln(c, 60, hip + 1, 60, hip - 15, 3.8); ln(c, 54, hip - 14.5, 66, hip - 14.5, 3.2);
+      ln(c, 55, hip - 14, 49, hip - 4, 2.6); ln(c, 49, hip - 4, 47, hip + 3, 2.6); ln(c, 65, hip - 14, 71, hip - 4, 2.6); ln(c, 71, hip - 4, 73, hip + 3, 2.6);
+      circ(c, 47, hip + 3, 1.8); circ(c, 73, hip + 3, 1.8);
+      circ(c, 60, hip - 22, 5.6);
+      for (let i = 0; i < 10; i++) { const px = 60 + Math.sin(i * 2.3 + t * .6) * 22, py = hip + 10 - ((t * 4 + i * 9) % 40); sparkle(c, px, py, 1, .6); }
+    }
+  },
+  about: {
+    label: 'about', caption: 'Vanakam ✌️',
+    draw(c, t) {
+      // profile card
+      rect(c, 8, 14, 32, 42, .55, false, 1.4); circ(c, 24, 28, 6, .5, false, 1.4);
+      ln(c, 14, 42, 34, 42, 1.4, .45); ln(c, 14, 47, 30, 47, 1.4, .3); ln(c, 14, 51, 33, 51, 1.4, .3);
+      ground(c);
+      // figure
+      ln(c, 66, 48, 62, 66, 2.8); ln(c, 66, 48, 70, 66, 2.8, .6);
+      ln(c, 66, 48, 66, 34, 3.2); circ(c, 66, 28, 4.8);
+      limb(c, 66, 35, -.15, 7, -.1, 7, 2.4, .55);
+      limb(c, 66, 35, 2.2, 7, 3.1 + .7 * Math.sin(t * 7), 7, 2.4);
+      // speech bubble
+      poly(c, [[76, 6], [108, 6], [108, 22], [86, 22], [80, 28], [81, 22], [76, 22]], .55, false, 1.6);
+      for (let i = 0; i < 3; i++) circ(c, 85 + i * 8, 14 - Math.max(0, Math.sin(t * 5 - i * .9)) * 2.5, 1.7, 1);
+    }
+  },
+  work: {
+    label: 'work', caption: 'Shipping pipelines',
+    draw(c, t) {
+      ground(c); c.save(); c.translate(-22, 0);
+      ln(c, 71, 49, 71, 67, 2, .3); ln(c, 108, 49, 108, 67, 2, .3);
+      rect(c, 68, 47, 44, 2.4, .7);
+      // laptop
+      poly(c, [[76, 44], [106, 44], [108, 47], [74, 47]], .85);
+      rect(c, 84, 24, 22, 20, 1, false, 2);
+      rect(c, 85, 25, 20, 18, .14);
+      c.save(); c.beginPath(); c.rect(85.6, 25.6, 18.8, 16.8); c.clip();
+      const wd = [10, 14, 8, 16, 12, 9, 15, 11, 13];
+      for (let i = 0; i < 9; i++) { const y = 24 + (((i * 3.4 - t * 4) % 30) + 30) % 30 - 3; ln(c, 87 + (i % 3) * 2, y, 87 + (i % 3) * 2 + wd[i], y, 1.3, .9); }
+      c.restore();
+      if (Math.sin(t * 6) > 0) rect(c, 96, 40, 3, 1.8, 1);
+      const k = Math.sin(t * 17) * 1.1;
+      sitter(c, 60, [79, 43 + (k > 0 ? k : 0)], [81, 43.5 + (k < 0 ? -k : 0)]); c.restore();
+    }
+  },
+  skills: {
+    label: 'skills', caption: 'Stack in my mind',
+    draw(c, t) {
+      const cx = 60, cy = 40;
+      circ(c, cx, cy - 6, 5.5); c.beginPath(); c.ellipse(cx, cy + 12, 13, 9, 0, Math.PI, 6.2832); c.fillStyle = G(1); c.fill();
+      const orbits = [[38, 12, .35, 3, .8], [34, 10, -.5, 3, -1.1], [28, 9, 1.4, 2, 1.5]];
+      for (const [rx, ry, rot, n, sp] of orbits) {
+        c.beginPath(); c.ellipse(cx, cy, rx, ry, rot, 0, 6.2832); c.strokeStyle = 'rgb(45,130,255)'; c.lineWidth = 1.8; c.stroke();
+        for (let i = 0; i < n; i++) {
+          const th = t * sp + i * 6.2832 / n, ex = Math.cos(th) * rx, ey = Math.sin(th) * ry;
+          const px = cx + ex * Math.cos(rot) - ey * Math.sin(rot), py = cy + ex * Math.sin(rot) + ey * Math.cos(rot), d = Math.sin(th);
+          ln(c, cx, cy, px, py, 1, .1 + .06 * Math.sin(t * 9 + i));
+          const s = 4.2 + 1.6 * d; rect(c, px - s / 2, py - s / 2, s, s, .7 + .3 * d);
+        }
+      }
+    }
+  },
+  edu: {
+    label: 'education', caption: 'I am not a bookworm, 😅 an escape artist.',
+    draw(c, t) {
+      ground(c); c.save(); c.translate(-14, 0);
+      const x = 46;
+      ln(c, x - 6, 55, x - 6, 38, 1.8, .45); ln(c, x - 6, 55.5, x + 9, 55.5, 2, .45); ln(c, x + 1, 56, x + 1, 65, 1.6, .4); ln(c, x - 7, 66.5, x + 9, 66.5, 1.8, .4);
+      ln(c, x, 52, x + 12, 53, 2.8); ln(c, x + 12, 53, x + 13, 67, 2.8); ln(c, x + 13, 67, x + 17, 67, 2.6);
+      ln(c, x, 52, x + 3, 38, 3.2); circ(c, x + 6, 32.5, 4.6);
+      arm(c, x + 3, 39, 68, 46, 9, 2.4, 1);
+      // open book
+      poly(c, [[66, 36], [77, 38], [77, 50], [66, 48]], .2); poly(c, [[77, 38], [88, 36], [88, 48], [77, 50]], .2);
+      poly(c, [[66, 36], [77, 38], [88, 36], [88, 48], [77, 50], [66, 48]], .9, false, 1.8);
+      for (let i = 0; i < 4; i++) { ln(c, 68, 40 + i * 2.4, 75, 41.4 + i * 2.4, 1, .45); ln(c, 79, 41.4 + i * 2.4, 86, 40 + i * 2.4, 1, .45); }
+      const u = (t % 3.2) / 3.2;
+      if (u < .45) { const a = u / .45 * Math.PI, tx = 77 + 11 * Math.cos(a), lift = Math.sin(a) * 3; poly(c, [[77, 38], [tx, 36 - lift], [tx, 48 - lift], [77, 50]], .7); }
+      // stack of books
+      rect(c, 92, 63, 20, 4, .5, false, 1.4); rect(c, 94, 59, 17, 4, .5, false, 1.4); rect(c, 91, 55, 19, 4, .5, false, 1.4); c.restore();
+    }
+  },
+  certs: {
+    label: 'certifications', caption: 'Collecting credentials',
+    draw(c, t) {
+      ground(c);
+      ln(c, 34, 48, 31, 66, 2.8); ln(c, 34, 48, 38, 66, 2.8, .6); ln(c, 34, 48, 36, 34, 3.2); circ(c, 37, 28, 4.8);
+      limb(c, 36, 35, .05, 7, .08, 7, 2.4, .5);
+      const b = Math.sin(t * 2) * 1.5;
+      arm(c, 36, 35, 53, 30 + b, 9, 2.4, 1);
+      rect(c, 60, 21 + b, 36, 26, .22, false, 1.2); rect(c, 57, 18 + b, 36, 26, .35, false, 1.2);
+      rect(c, 54, 15 + b, 36, 26, .12); rect(c, 54, 15 + b, 36, 26, 1, false, 1.8); rect(c, 56.5, 17.5 + b, 31, 21, .4, false, 1);
+      ln(c, 62, 22 + b, 82, 22 + b, 2.4, .95); ln(c, 62, 27 + b, 78, 27 + b, 1.2, .5); ln(c, 62, 31 + b, 76, 31 + b, 1.2, .5);
+      circ(c, 80, 33 + b, 4, .95); ln(c, 78, 37 + b, 76.5, 42 + b, 1.6, .7); ln(c, 82, 37 + b, 83.5, 42 + b, 1.6, .7);
+      [[50, 10], [98, 20], [94, 46], [46, 44], [72, 8]].forEach(([sx, sy], i) => sparkle(c, sx, sy, 1 + 3 * Math.max(0, Math.sin(t * 3 + i * 1.7)), .95));
+    }
+  },
+  hobbies: {
+    label: 'hobbies', caption: 'I do ...?',
+    draw(c, t) {
+      LW = 1.9;
+      const Q = [[0, 0, hDesign], [60, 0, hBadminton], [0, 40, hCar], [60, 40, hPaint]];
+      for (const [qx, qy, fn] of Q) { c.save(); c.beginPath(); c.rect(qx + .6, qy + .6, 58.8, 38.8); c.clip(); c.translate(qx, qy); c.scale(.5, .5); fn(c, t); c.restore(); }
+      LW = 1; ln(c, 60, 0, 60, 80, 1, .35); ln(c, 0, 40, 120, 40, 1, .35);
+    }
+  },
+  time: {
+    label: 'time', caption: 'Just now !',
+    draw(c, t) {
+      const cx = 60, cy = 38, d = new Date(), ms = d.getMilliseconds(), s = d.getSeconds() + ms / 1000, m = d.getMinutes() + s / 60, h = (d.getHours() % 12) + m / 60;
+      circ(c, cx, cy, 29, .85, false, 2);
+      for (let i = 0; i < 12; i++) { const a = i / 12 * 6.2832, r1 = i % 3 ? 24.5 : 22, r2 = 26.5; ln(c, cx + Math.sin(a) * r1, cy - Math.cos(a) * r1, cx + Math.sin(a) * r2, cy - Math.cos(a) * r2, i % 3 ? 1.4 : 2.4, i % 3 ? .5 : .9); }
+      const hand = (v, len, w, g, tail = 0) => { const a = v * 6.2832; ln(c, cx - Math.sin(a) * tail, cy + Math.cos(a) * tail, cx + Math.sin(a) * len, cy - Math.cos(a) * len, w, g); };
+      hand(h / 12, 14, 3.4, 1); hand(m / 60, 22, 2.6, 1); hand(s / 60, 25, 1.3, .7, 5);
+      circ(c, cx, cy, 2.4, 1);
+      const a = s / 60 * 6.2832; circ(c, cx + Math.sin(a) * 33.5, cy - Math.cos(a) * 33.5, 1.8, 1);
+    }
+  }
+};
+const ORDER = ['home', 'about', 'work', 'skills', 'edu', 'certs', 'hobbies', 'time'];
+
+/* =====================================================================
+   2.  THREE.JS  — one tilting plane, custom shader paints the 0/1 grid
+   ===================================================================== */
+const stage = $('#stage'), glHost = $('#gl'), navEl = $('#nav'), heroEl = $('#hero'), appEl = $('#app'), faceImg = $('#faceImg');
+let faceOK = true;
+faceImg.addEventListener('error', () => { faceOK = false; faceImg.style.display = 'none'; });
+if (faceImg.complete && !faceImg.naturalWidth) { faceOK = false; faceImg.style.display = 'none'; }
+let cols = 0, rows = 0, cw = 8, ch = 13, rnd = null, dataTex = null, data = null, fallback = null;
+const off = document.createElement('canvas'), offB = document.createElement('canvas');
+const ctxA = off.getContext('2d', { willReadFrequently: true }), ctxB = offB.getContext('2d', { willReadFrequently: true });
+let renderer, scene3, cam, mesh, mat, raycaster;
+const FOV = 35, DIST = 10, OVER = 1.08;
+
+function glyphAtlas() {
+  const cv = document.createElement('canvas'); cv.width = 128; cv.height = 104;
+  const x = cv.getContext('2d'); x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.font = '700 88px "JetBrains Mono","Courier New",monospace';
+  x.fillText('0', 32, 56); x.fillText('1', 96, 56);
+  const t = new THREE.CanvasTexture(cv); t.flipY = false; t.minFilter = t.magFilter = THREE.LinearFilter; t.generateMipmaps = false; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; return t;
+}
+const VERT = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }';
+const FRAG = `
+precision highp float;
+varying vec2 vUv;
+uniform sampler2D uData, uAtlas;
+uniform vec2 uGrid, uMouse, uCellPx;
+uniform float uTime, uCalm;
+float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+void main(){
+  vec2 g = vec2(vUv.x, 1.0 - vUv.y);
+  vec2 sc = g * uGrid, cell = floor(sc), loc = fract(sc);
+  vec3 dd = texture2D(uData, (cell + 0.5) / uGrid).rgb; float b = max(dd.r, max(dd.g, dd.b)); vec3 tint = b > 0.01 ? dd / b : vec3(1.0);
+  float r = h(cell);
+  float rate = (0.25 + b * 2.4) * uCalm;
+  float tick = floor(uTime * rate + r * 23.0);
+  float dgt = step(0.5, h(cell + tick * 0.37));
+  float a = texture2D(uAtlas, vec2((loc.x + dgt) * 0.5, loc.y)).a;
+  float md = length((cell - uMouse) * uCellPx);
+  float glow = 1.0 - smoothstep(0.0, 120.0, md);
+  float lum = 0.085 + 0.09 * r + 0.035 * sin(uTime * 0.7 + cell.x * 0.21 + cell.y * 0.17);
+  lum += b * 0.9 + glow * 0.55;
+  float sweep = fract(uTime * 0.07);
+  lum += 0.16 * (1.0 - smoothstep(0.0, 0.035, abs(g.y - sweep)));
+  lum *= smoothstep(0.0, 0.09, g.x) * (1.0 - smoothstep(0.91, 1.0, g.x)) * smoothstep(0.0, 0.09, g.y) * (1.0 - smoothstep(0.91, 1.0, g.y));
+  gl_FragColor = vec4(tint * clamp(lum, 0.0, 1.0) * a, 1.0);
+}`;
+
+function initGL() {
+  try {
+    renderer = new THREE.WebGLRenderer({ antialias: false, alpha: false, powerPreference: 'low-power' });
+  } catch (e) { return false; }
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setClearColor(0x000000, 1);
+  glHost.appendChild(renderer.domElement);
+  scene3 = new THREE.Scene();
+  cam = new THREE.PerspectiveCamera(FOV, 1, .1, 100); cam.position.z = DIST;
+  mat = new THREE.ShaderMaterial({
+    vertexShader: VERT, fragmentShader: FRAG,
+    uniforms: { uData: { value: null }, uAtlas: { value: glyphAtlas() }, uGrid: { value: new THREE.Vector2(1, 1) }, uMouse: { value: new THREE.Vector2(-999, -999) }, uCellPx: { value: new THREE.Vector2(8, 13) }, uTime: { value: 0 }, uCalm: { value: 1 } }
+  });
+  mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat); scene3.add(mesh);
+  raycaster = new THREE.Raycaster();
+  return true;
+}
+
+function hash2(x, y) { const n = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return n - Math.floor(n); }
+let W = 0, H = 0, Wg = 0, Hg = 0, xf = [1, 0, 0, 1, 0, 0];
+
+function resize() {
+  W = stage.clientWidth; H = stage.clientHeight; if (!W || !H) return;
+  const small = W < 520; cw = small ? 6 : 7; ch = small ? 10 : 11;
+  if (renderer) {
+    renderer.setSize(W, H, false); renderer.domElement.style.width = '100%'; renderer.domElement.style.height = '100%';
+    cam.aspect = W / H; cam.updateProjectionMatrix();
+    const vh = 2 * DIST * Math.tan(FOV * Math.PI / 360) * OVER; mesh.scale.set(vh * cam.aspect, vh, 1);
+  }
+  Wg = W * OVER; Hg = H * OVER;
+  cols = Math.ceil(Wg / cw); rows = Math.ceil(Hg / ch);
+  Wg = cols * cw; Hg = rows * ch;
+  off.width = offB.width = cols; off.height = offB.height = rows;
+  rnd = new Float32Array(cols * rows); for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) rnd[y * cols + x] = hash2(x, y);
+  data = new Uint8Array(cols * rows * 4);
+  if (renderer) {
+    if (dataTex) dataTex.dispose();
+    dataTex = new THREE.DataTexture(data, cols, rows, THREE.RGBAFormat); dataTex.minFilter = dataTex.magFilter = THREE.NearestFilter; dataTex.generateMipmaps = false;
+    mat.uniforms.uData.value = dataTex; mat.uniforms.uGrid.value.set(cols, rows); mat.uniforms.uCellPx.value.set(cw, ch);
+  } else if (fallback) {
+    fallback.cv.width = W; fallback.cv.height = H;
+  }
+  // where the scene sits: above the nav, centred in the visible part of the grid
+  let topPx = 44; if (current === 'home') { const sr = stage.getBoundingClientRect(); topPx = Math.max(44, heroEl.getBoundingClientRect().bottom - sr.top + 6); }
+  const top = (Hg - H) / 2 + topPx, bottom = (Hg - H) / 2 + Math.max(160, (navEl.parentNode === stage ? navEl.offsetTop : H - 70) - 6);
+  const bw = W * .92, bh = Math.max(80, bottom - top), sp = Math.min(bw / (SW * .88), bh / (SH * .88)) * (current === 'home' ? 1.35 : 1);
+  const ox = (Wg - SW * sp) / 2, oy = top + (bh - SH * sp) / 2;
+  xf = [sp / cw, 0, 0, sp / ch, ox / cw, oy / ch];
+  VIS.x0 = -xf[4] / xf[0]; VIS.x1 = (cols - xf[4]) / xf[0]; VIS.y0 = -xf[5] / xf[3]; VIS.y1 = (rows - xf[5]) / xf[3];
+}
+
+/* 2D fallback when WebGL is unavailable */
+function initFallback() {
+  const cv = document.createElement('canvas'); cv.style.cssText = 'width:100%;height:100%;display:block'; glHost.appendChild(cv);
+  fallback = { cv, x: cv.getContext('2d') };
+}
+
+/* ---------- state ---------- */
+let current = 'home', prev = null, trStart = 0, hover = null, pinned = null;
+const mouse = { x: -999, y: -999, nx: 0, ny: 0, in: false };
+let tiltX = 0, tiltY = 0;
+
+function drawScene(ctx, id, t) {
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, cols, rows);
+  ctx.setTransform(xf[0], 0, 0, xf[3], xf[4], xf[5]);
+  SCENES[id].draw(ctx, t);
+}
+
+function updateFace(t) {
+  if (current !== 'home' || !cols) { faceImg.classList.remove('on'); return; }
+  const f = SCENES.home.face(t), spx = xf[0] * cw;
+  const cx = (xf[4] + f.x * xf[0]) * cw - (Wg - W) / 2, cy = (xf[5] + f.y * xf[3]) * ch - (Hg - H) / 2, size = f.r * 2 * spx * 1.35;
+  faceImg.style.width = faceImg.style.height = size + 'px';
+  faceImg.style.transform = `translate(${cx - size / 2}px,${cy - size / 2}px)`;
+  faceImg.classList.toggle('on', faceOK && mouse.in && Math.hypot(mouse.px - cx, mouse.py - cy) < Math.max(28, f.r * spx * 1.6));
+}
+const t0 = performance.now();
+let lastFB = 0;
+function frame(now) {
+  requestAnimationFrame(frame);
+  if (document.hidden || !cols) return;
+  const t = (now - t0) / 1000 * (reduce ? .3 : 1);
+  updateFace(t);
+  drawScene(ctxA, current, t);
+  const A = ctxA.getImageData(0, 0, cols, rows).data;
+  let B = null, e = 1;
+  if (prev) {
+    const tr = (now - trStart) / 750;
+    if (tr >= 1) prev = null; else { e = tr * tr * (3 - 2 * tr); drawScene(ctxB, prev, t); B = ctxB.getImageData(0, 0, cols, rows).data; }
+  }
+  const n = cols * rows;
+  const cv = x => x < 40 ? 0 : x > 200 ? 255 : (x - 40) * 255 / 160;
+  for (let i = 0; i < n; i++) {
+    const o = i * 4; let r = A[o], g = A[o + 1], b = A[o + 2], edge = false;
+    if (B) { const thr = .55 * rnd[i] + .45 * ((i % cols) / cols); if (thr >= e) { r = B[o]; g = B[o + 1]; b = B[o + 2]; } edge = Math.abs(thr - e) < .045; }
+    data[o] = edge ? 255 : cv(r); data[o + 1] = edge ? 255 : cv(g); data[o + 2] = edge ? 255 : cv(b); data[o + 3] = 255;
+  }
+  if (renderer) {
+    dataTex.needsUpdate = true;
+    // gentle parallax tilt following the cursor
+    const tx = mouse.in ? mouse.ny * .06 : 0, ty = mouse.in ? mouse.nx * .08 : 0;
+    tiltX += (tx - tiltX) * .06; tiltY += (ty - tiltY) * .06; mesh.rotation.x = tiltX; mesh.rotation.y = tiltY;
+    mesh.updateMatrixWorld();
+    if (mouse.in) {
+      raycaster.setFromCamera({ x: mouse.nx, y: -mouse.ny }, cam);
+      const hit = raycaster.intersectObject(mesh)[0];
+      if (hit) mat.uniforms.uMouse.value.set(hit.uv.x * cols, (1 - hit.uv.y) * rows);
+    } else mat.uniforms.uMouse.value.set(-999, -999);
+    mat.uniforms.uTime.value = t; mat.uniforms.uCalm.value = reduce ? .3 : 1;
+    renderer.render(scene3, cam);
+  } else if (fallback && now - lastFB > 70) {
+    lastFB = now; const x = fallback.x; x.fillStyle = '#000'; x.fillRect(0, 0, W, H);
+    x.font = `700 ${ch * .85}px "JetBrains Mono",monospace`; x.textAlign = 'center'; x.textBaseline = 'middle';
+    const ox = (Wg - W) / 2, oy = (Hg - H) / 2, tick = Math.floor(t * 2);
+    for (let y = 0; y < rows; y++) for (let xx = 0; xx < cols; xx++) {
+      const i = y * cols + xx, o = i * 4, b = Math.max(data[o], data[o + 1], data[o + 2]) / 255, r = rnd[i], tr = b > .01 ? data[o] / 255 / b : 1, tg = b > .01 ? data[o + 1] / 255 / b : 1, tb = b > .01 ? data[o + 2] / 255 / b : 1;
+      const d = hash2(xx + tick * (b > .1 ? 1 : (r > .9 ? 1 : 0)), y + r * 5) > .5 ? '1' : '0';
+      const l = Math.min(1, .1 + .08 * r + b * .9); x.fillStyle = `rgb(${l * tr * 255 | 0},${l * tg * 255 | 0},${l * tb * 255 | 0})`;
+      x.fillText(d, xx * cw + cw / 2 - ox, y * ch + ch / 2 - oy);
+    }
+  }
+}
+
+stage.addEventListener('pointermove', e => {
+  const r = stage.getBoundingClientRect();
+  mouse.px = e.clientX - r.left; mouse.py = e.clientY - r.top; mouse.in = true; mouse.nx = ((e.clientX - r.left) / r.width) * 2 - 1; mouse.ny = ((e.clientY - r.top) / r.height) * 2 - 1;
+  if (fallback) { mouse.x = e.clientX - r.left; mouse.y = e.clientY - r.top; }
+});
+stage.addEventListener('pointerdown', e => stage.dispatchEvent(new PointerEvent('pointermove', { clientX: e.clientX, clientY: e.clientY })));
+stage.addEventListener('pointerleave', () => { mouse.in = false; });
+if (window.ResizeObserver) new ResizeObserver(() => resize()).observe(stage); else window.addEventListener('resize', resize);
+
+/* =====================================================================
+   3.  CONTENT — everything from the original page
+   ===================================================================== */
+const PHRASES = ['A Data Engineer', 'An Automobile Engineer', 'Just an Engineer', 'Trying to be an Engineer', 'I am an Engineer', 'A Guy'];
+const JOBS = [
+  {
+    "co": "Infosys | Data Engineer",
+    "when": "Jan 2026 – Present",
+    "roles": [
+      {
+        "r": "Developer",
+        "b": [
+          "Designed and maintained database schemas for supporting enterprise data platforms.",
+          "Developed SQL and PL/SQL solutions for data processing and business logic implementation.",
+          "Optimized database queries and data pipelines to improve overall system performance and reliability.",
+          "Automated database deployments using Liquibase within CI/CD pipelines.",
+          "Maintained database code quality through Git-based version control, peer reviews, and release management.",
+          "Resolved production incidents through query analysis, debugging, and performance tuning while ensuring data consistency.",
+          "Developed validation and enrichment functions to filter and process inbound file data into staging and target tables.",
+          "Implemented Slowly Changing Dimensions (SCD Types), table partitions, cursors, and nested function calls to manage complex business rules and historical data tracking.",
+          "Built cross-table data transformation and insertion routines to ensure data accuracy and integrity across custom history tables.",
+          "Collaborated with cross-functional teams including application developers, QA engineers, and business stakeholders to deliver code enhancements following Agile methodologies."
+        ]
+      }
+    ]
+  },
+  {
+    "co": "Cognizant | Data Engineer",
+    "when": "Jul 2022 – Dec 2025",
+    "roles": [
+      {
+        "r": "As a PL/SQL Developer",
+        "b": [
+          "Designed and optimized PL/SQL stored procedures, functions, and SQL scripts for a leading U.S. nonprofit health insurance provider, enabling seamless data transformations and ensuring data integrity.",
+          "Optimized and developed functions to validate EDI data from Edifecs, filter and enrich data, and store it in staging tables for Facets integration.",
+          "Designed stored procedures to read data from staging tables, perform business transformations, and insert into custom history tables.",
+          "Implemented validation logic using cursors, variables, partitions, nested functions, and SCD Types for complex data rules.",
+          "Collaborated with teams using Informatica and Tidal to integrate and run ETL jobs.",
+          "Used Oracle SQL Developer and Facets for development, testing, and optimization.",
+          "Worked in Agile/Waterfall environments with architects to translate business needs into efficient PL/SQL solutions."
+        ]
+      },
+      {
+        "r": "As a Big Data Developer",
+        "b": [
+          "Created and optimized data pipeline logic using Hive and PySpark for a leading telecom client to maintain seamless data flow.",
+          "Resolved Jira tickets, created Kudu/Hive tables, XML files, and deployed PySpark and Tidal jobs to production.",
+          "Reduced runtime of daily jobs by fetching incremental data, improving performance significantly.",
+          "Designed Hive fact and dimension tables for star and snowflake schemas.",
+          "Implemented data quality checks to ensure accuracy and completeness.",
+          "Developed SCD Type 1, 2, and 3 logic to maintain historical accuracy in dimension data.",
+          "Used PySpark for complex transformations, enhancing pipeline performance.",
+          "Guided new team members with training and documentation."
+        ]
+      }
+    ]
+  },
+  {
+    "co": "Cognizant | Big Data Intern",
+    "when": "Jan 2022 – Jun 2022",
+    "roles": [
+      {
+        "r": "Big Data Intern",
+        "b": [
+          "Gained technical expertise in Python, SQL, Java, Unix scripting, and Big Data technologies (Hive, Hadoop, Scala, Spark, HDFS, Sqoop, MapReduce, PySpark).",
+          "Developed OLTP pipelines for a Credit Card Billing System using Hive, HDFS, and PySpark."
+        ]
+      }
+    ]
+  }
+]
+;
+const SKILLS = {
+  'Languages': ['PL/SQL', 'SQL', 'Python', 'XML', 'Unix Shell'],
+  'Big Data & Frameworks': ['Spark (PySpark)', 'Hive (HQL)', 'Hadoop', 'Kudu'],
+  'Databases': ['Oracle DB'],
+  'Cloud Platforms': ['Azure (Databricks, Data Factory)', 'AWS(Glue, EMR, S3)'],
+  'Tools': ['Oracle SQL Developer', 'HUE', 'Jira', 'Facets', 'Tidal', 'WinSCP', 'PUTTY', 'Impala', 'Bitbucket', 'Git', 'Jenkins']
+};
+const EDU = [
+  { y: '2022', d: 'B.E in Automobile Engineering', s: 'Kongu Engineering College, Erode', i: 'CGPA - 8.56' },
+  { y: '2018', d: 'HSC', s: 'Kongu Vellalar Matriculation Higher Sec School, CBE', i: 'Percentage - 80%' },
+  { y: '2016', d: 'SSLC', s: 'Kongu Vellalar Matriculation Higher Sec School, CBE', i: 'Percentage - 92.2%' }
+];
+const CERTS = [
+  { t: 'Oracle SQL Associate', s: 'Completed: Apirl 2026', sc: '' },
+  { t: 'Oracle PL/SQL Developer', s: 'Completed: Apirl 2026', sc: '' },
+  { t: 'Microsoft Azure Data Fundamentals (DP-900)', s: 'Completed: July 2025', sc: '98.5%' },
+  { t: 'AWS Certified Cloud Practitioner', s: 'Completed: May 2024', sc: '84%' },
+  { t: 'AWS Redshift – Udemy Course', s: 'A Comprehensive Guide for Beginners', sc: '' },
+  { t: 'Cognizant Digital Nurture', s: 'Certification Program', sc: '' }
+];
+const FONTS = ["'Playfair Display', serif", "'Space Grotesk', sans-serif", "'Courier New', monospace", "'Georgia', serif", "'Lucida Console', monospace", "'Trebuchet MS', sans-serif", "'Comic Sans MS', cursive"];
+
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+let timers = [], panelIn = null;
+const later = (fn, ms, every) => { const id = every ? setInterval(fn, ms) : setTimeout(fn, ms); timers.push([id, every]); return id; };
+const clearTimers = () => { timers.forEach(([id, ev]) => ev ? clearInterval(id) : clearTimeout(id)); timers = []; };
+
+const VIEWS = {
+  home: { crumb: '~/nitheesh', html: () => `<p class="hint">Hover the meditating. Pick a label above to explore each section.</p>` },
+  about: { crumb: '~/nitheesh/about', html: () => `
+    <h2>A little about me</h2><p class="lead">The short version.</p>
+    <ul class="facts">
+      <li><span>Born</span><span>December 23, 2000</span></li>
+      <li><span>Grew up in</span><span>Coimbatore</span></li>
+      <li><span>Personally</span><span>A little crazy, always exploring new things</span></li>
+    </ul>
+    <div class="box">Professionally a <strong>Data Engineer</strong> with over <strong>strong hands-on experience</strong> working with Big Data, Cloud and Oracle technologies. I love building and improving <strong>data pipelines</strong> and <strong>warehouse systems</strong> using tools like PL/SQL, Hive, Spark (PySpark), and Oracle SQL Developer. My day usually revolves around making data flow smarter, from <strong>optimizing queries</strong> and <strong>tuning databases</strong> to ensuring everything runs fast and efficiently. I enjoy solving tough data challenges and turning raw information into powerful, reliable systems that help businesses make smarter decisions.</div>
+    <p style="margin:22px 0 0;color:#cfcfd5">Outside of work, I love getting creative with <strong id="fontswap">graphic design</strong>. It is my way of blending logic with a bit of art.</p>`,
+    mount(root) { const t = root.querySelector('#fontswap'); let i = 0; later(() => { if (t.isConnected) { t.style.fontFamily = FONTS[i]; i = (i + 1) % FONTS.length; } }, 800, true); } },
+  work: { crumb: '~/nitheesh/work', html: () => `
+    <h2>Work experience</h2><p class="lead">Cognizant, since 2022.</p>` +
+    JOBS.map(j => `<div class="job"><h4>${esc(j.co)}</h4><div class="when">${esc(j.when)}</div>` +
+      j.roles.map(r => (r.r ? `<div class="role">${esc(r.r)}</div>` : '') + `<ul>${r.b.map(b => `<li>${esc(b)}</li>`).join('')}</ul>`).join('') + `</div>`).join('') },
+  skills: { crumb: '~/nitheesh/skills', html: () => `<h2>Skills</h2><p class="lead">What I reach for most.</p>` +
+    Object.entries(SKILLS).map(([k, v]) => `<div class="group"><h3>${esc(k)}</h3><div class="chips">${v.map(i => `<span class="chip">${esc(i)}</span>`).join('')}</div></div>`).join('') },
+  edu: { crumb: '~/nitheesh/education', html: () => `<h2>Education</h2><p class="lead">Timeline of academic milestones.</p><div class="tl">` +
+    EDU.map(e => `<div class="entry"><div class="yr">${e.y}</div><div><h4>${esc(e.d)}</h4><p>${esc(e.s)}</p><span class="tag">${esc(e.i)}</span></div></div>`).join('') + `</div>` },
+  certs: { crumb: '~/nitheesh/certifications', html: () => `<h2>Certifications</h2><p class="lead">A deck of credentials. Click a card to pull it forward, or press Next.</p>
+    <div class="deck">${CERTS.map((c, i) => `<div class="dcard" style="--rot:${[-2, 2, -1, 1][i % 4]}deg;--glow:${['0,153,255', '255,204,0', '255,64,129', '76,175,80'][i % 4]}"><h4>${esc(c.t)}</h4><p>${esc(c.s)}</p>${c.sc ? `<span class="score">${esc(c.sc)}</span>` : ''}</div>`).join('')}</div>
+    <button class="nextbtn" id="nextCert" type="button">Next</button>`,
+    mount(root) {
+      const cards = [...root.querySelectorAll('.dcard')]; let order = cards.map((_, i) => i);
+      const apply = () => order.forEach((ci, p) => { cards[ci].style.setProperty('--y', p * 68 + 'px'); cards[ci].style.zIndex = p + 1; });
+      const pop = card => { card.classList.add('pop'); setTimeout(() => card.classList.remove('pop'), 450); };
+      cards.forEach((cd, ci) => cd.addEventListener('click', () => { order = order.filter(x => x !== ci); order.push(ci); apply(); pop(cd); }));
+      root.querySelector('#nextCert').addEventListener('click', () => { order.push(order.shift()); apply(); pop(cards[order[order.length - 1]]); });
+      apply();
+    } },
+  hobbies: { crumb: '~/nitheesh/hobbies', html: () => `<h2>Hobbies</h2><p class="lead">Graphic design is where logic gets a bit of art. A glimpse of moments and projects:</p>
+    <div class="gallery">${[1, 2, 3, 4, 5, 6, 7, 8].map(i => `<div class="tile" data-name="img${i}.jpg"><img src="images/img${i}.jpg" alt="Gallery image ${i}" loading="lazy"></div>`).join('')}</div>
+    <p class="note">Photos load from images/img1.jpg to img8.jpg next to this page. Dashed tiles mean a file is missing.</p>`,
+    mount(root) { root.querySelectorAll('.tile img').forEach(im => im.addEventListener('error', () => im.parentNode.classList.add('missing'))); } },
+  time: { crumb: '~/nitheesh/now', html: () => `<h2>Time off</h2><p class="lead">Live clock, this month, and the weather where I have lived and worked.</p>
+    <div class="clock"><div class="card"><div class="big" id="tm">--:--:--</div><div class="sub" id="dt"></div></div>
+    <div class="card" id="calc"></div><div class="card"><h3>South Indian cities</h3><div class="wx" id="wx"><div><span>Loading</span></div></div></div></div>`,
+    mount(root) {
+      const tm = root.querySelector('#tm'), dt = root.querySelector('#dt');
+      const tick = () => { if (!tm.isConnected) return; const n = new Date(); tm.textContent = n.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }); dt.textContent = n.toDateString(); };
+      tick(); later(tick, 1000, true);
+      const n = new Date(), y = n.getFullYear(), m = n.getMonth(), first = new Date(y, m, 1).getDay(), dim = new Date(y, m + 1, 0).getDate();
+      const names = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+      let h = `<table class="cal"><thead><tr><th colspan="7">${names[m]} ${y}</th></tr><tr>${['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map(d => `<th>${d}</th>`).join('')}</tr></thead><tbody><tr>`;
+      for (let i = 0; i < first; i++) h += '<td></td>';
+      for (let d = 1; d <= dim; d++) { h += `<td class="${d === n.getDate() ? 'today' : ''}">${d}</td>`; if ((d + first) % 7 === 0 && d < dim) h += '</tr><tr>'; }
+      root.querySelector('#calc').innerHTML = h + '</tr></tbody></table>';
+      const cities = [['Coimbatore', 11.0168, 76.9558], ['Bangalore', 12.9716, 77.5946], ['Chennai', 13.0827, 80.2707]];
+      Promise.all(cities.map(async ([name, la, lo]) => {
+        try { const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${la}&longitude=${lo}&current_weather=true`); const j = await r.json(); return `<div><b>${name}</b><span>${j.current_weather.temperature}°C &middot; wind ${j.current_weather.windspeed} km/h</span></div>`; }
+        catch (e) { return `<div><b>${name}</b><span>Weather unavailable</span></div>`; }
+      })).then(rows => { const w = root.querySelector('#wx'); if (w) w.innerHTML = rows.join(''); });
+    } }
+};
+
+/* =====================================================================
+   4.  INTERACTION — hover previews, click pins
+   ===================================================================== */
+const NAV = ORDER.map(id => ({ id, label: SCENES[id].label }));
+NAV.forEach(({ id, label }) => {
+  const b = document.createElement('button'); b.type = 'button'; b.dataset.id = id; b.textContent = label; navEl.appendChild(b);
+  b.addEventListener('pointerenter', e => { if (e.pointerType === 'touch') return; hover = id; sync(); });
+  b.addEventListener('pointerleave', e => { if (e.pointerType === 'touch') return; hover = null; sync(); });
+  b.addEventListener('focus', () => { hover = id; sync(); });
+  b.addEventListener('blur', () => { hover = null; sync(); });
+  b.addEventListener('click', e => {
+    const touch = e.pointerType === 'touch';
+    if (id === 'home') pinned = null; else pinned = (!touch && pinned === id) ? null : id;
+    hover = touch ? null : id; sync();
+    if (mqMobile.matches) { const pt = $('#panel').offsetTop - navEl.offsetHeight; if (window.scrollY > pt) window.scrollTo({ top: pt, behavior: 'smooth' }); }
+  });
+});
+const tip = $('#tip');
+navEl.addEventListener('pointermove', e => {
+  const b = e.target.closest('button');
+  if (e.pointerType === 'touch' || !b) { tip.classList.remove('on'); return; }
+  tip.style.transform = `translate(${e.clientX + 14}px,${e.clientY + 22}px)`;
+  tip.classList.toggle('on', b.dataset.id !== 'home' && b.dataset.id !== pinned);
+});
+navEl.addEventListener('pointerleave', () => tip.classList.remove('on'));
+navEl.addEventListener('click', () => tip.classList.remove('on'));
+const panel = $('#panel'), capText = $('#capText'), capHint = $('#capHint');
+
+function renderPanel(id) {
+  clearTimers(); panelIn = panelIn || $('#panelIn');
+  const v = VIEWS[id];
+  const fresh = panelIn.cloneNode(false); fresh.removeAttribute('style');
+  fresh.innerHTML = (id === 'home' ? '' : `<p class="crumb">${v.crumb}</p>`) + v.html();
+  panelIn.replaceWith(fresh); fresh.id = 'panelIn'; panelIn = fresh;
+  panel.scrollTop = 0; if (v.mount) v.mount(fresh);
+}
+const mqMobile = matchMedia('(max-width:820px)');
+let shownPanel = 'home', modeKey = '';
+function placeNav() {
+  if (mqMobile.matches) { if (navEl.parentNode !== appEl) appEl.insertBefore(navEl, $('#panel')); }
+  else if (navEl.parentNode !== stage) stage.insertBefore(navEl, stage.querySelector('.contact'));
+  resize();
+}
+if (mqMobile.addEventListener) mqMobile.addEventListener('change', placeNav);
+let typeT = null, tp = 0, tl = 0, td = false, wasHome = null;
+function stopTyping() { clearTimeout(typeT); }
+function startTyping() {
+  stopTyping(); const el = $('#typed');
+  const step = () => { const s = PHRASES[tp]; el.textContent = s.slice(0, tl); let ms = (td ? 55 : 110) + Math.random() * 70;
+    if (!td && tl < s.length) tl++; else if (!td) { td = true; ms = 1500; } else if (tl > 0) tl--; else { td = false; tp = (tp + 1) % PHRASES.length; }
+    typeT = setTimeout(step, ms); };
+  step();
+}
+function applyMode() {
+  const full = pinned === null, isHome = current === 'home';
+  appEl.classList.toggle('full', full); heroEl.classList.toggle('on', isHome);
+  const key = full + '|' + isHome;
+  if (key !== modeKey) { modeKey = key; isHome ? startTyping() : stopTyping(); resize(); }
+}
+function sync() {
+  const id = hover || pinned || 'home';
+  if (id !== current) { prev = current; current = id; trStart = performance.now(); }
+  const want = (pinned !== null || mqMobile.matches) ? current : null;
+  if (want && want !== shownPanel) { shownPanel = want; renderPanel(want); }
+  applyMode();
+  if (mqMobile.matches) { const ab = navEl.querySelector('button.on'); if (ab) navEl.scrollTo({ left: ab.offsetLeft - 16, behavior: 'smooth' }); }
+  navEl.querySelectorAll('button').forEach(b => { b.classList.toggle('on', b.dataset.id === current); b.classList.toggle('pin', b.dataset.id === pinned); });
+  const pin = pinned === current && current !== 'home';
+  capText.innerHTML = `scene / <b>${esc(SCENES[current].label)}</b> &middot; ${esc(SCENES[current].caption)}`;
+  capHint.textContent = pin ? 'pinned · click again to release' : 'hover to preview · click to pin';
+}
+
+/* ---------- boot ---------- */
+if (!initGL()) initFallback();
+placeNav();
+renderPanel('home'); sync();
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (renderer) { mat.uniforms.uAtlas.value.dispose(); mat.uniforms.uAtlas.value = glyphAtlas(); } });
+window.addEventListener('load', resize);
+requestAnimationFrame(frame);
+window.__portfolio = { setScene: id => { hover = id; sync(); }, release: () => { hover = null; pinned = null; sync(); }, gl: !!renderer };
+})();
+</script>
+
+</body></html>
